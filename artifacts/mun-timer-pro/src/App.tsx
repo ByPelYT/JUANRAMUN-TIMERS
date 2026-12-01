@@ -119,10 +119,11 @@ function App() {
     <div className="grain"/>
     <header className="utility-controls" style={{position:'absolute',top:0,left:0,right:0,zIndex:3,display:'flex',alignItems:'center',justifyContent:'space-between',padding:'clamp(16px,3vw,34px) clamp(18px,4vw,54px)',gap:16}}>
       <div style={{display:'flex',alignItems:'center',gap:12}}>
-        <div style={{width:34,height:34,border:`1px solid ${c.accent}88`,borderRadius:11,display:'grid',placeItems:'center',color:c.accent,fontFamily:'DM Mono',fontSize:12,background:'rgba(8,14,19,.4)'}}>M</div>
-        <div><div style={{fontSize:11,letterSpacing:'.22em',fontWeight:700}}>MUN <span style={{color:c.accent}}>TIMER</span></div><div style={{fontSize:9,letterSpacing:'.16em',opacity:.64,marginTop:3}}>PROTOCOL · 01</div></div>
+        <div style={{width:34,height:34,border:`1px solid ${c.accent}88`,borderRadius:11,display:'grid',placeItems:'center',color:c.accent,fontFamily:'DM Mono',fontSize:12,background:'rgba(8,14,19,.4)'}}>J</div>
+        <div><div style={{fontSize:10,letterSpacing:'.12em',fontWeight:700}}>JUANRAMUN <span style={{color:c.accent}}>III</span></div><div style={{fontSize:9,letterSpacing:'.16em',opacity:.64,marginTop:3}}>PROTOCOL · 01</div></div>
       </div>
       <div style={{display:'flex',gap:10,alignItems:'center'}}>
+        <button aria-label={tr('choose')} title={tr('choose')} data-testid="button-open-committees" onClick={()=>setPanel('picker')} className="glass utility-button" style={iconButton}><Globe2 size={17}/><span className="desktop-label">{tr('choose')}</span></button>
         <button aria-label={tr('settings')} title={tr('settings')} data-testid="button-open-settings" onClick={()=>setPanel('settings')} className="glass utility-button" style={iconButton}><Settings2 size={17}/></button>
         <button aria-label={full?tr('leaveFullscreen'):tr('fullscreen')} title={full?tr('leaveFullscreen'):tr('fullscreen')} data-testid="button-fullscreen" onClick={enterFullscreen} className="glass utility-button" style={iconButton}><Expand size={17}/></button>
       </div>
@@ -157,7 +158,7 @@ function App() {
     {panel&&<div role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget){setPanel('');setConfirm('')}}} style={{position:'fixed',inset:0,zIndex:20,background:'rgba(3,7,10,.62)',backdropFilter:'blur(8px)',display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
       <section role="dialog" aria-modal="true" aria-label={tr(panel==='picker'?'choose':panel==='settings'?'settings':'edit')} className="glass modal-scroll animate-in" style={{width:'min(620px,100%)',borderRadius:24,padding:'clamp(20px,4vw,34px)',background:'rgba(14,21,27,.88)',borderColor:'rgba(255,255,255,.2)'}}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'start',gap:16,marginBottom:25}}>
-          <div><div style={{fontFamily:'DM Mono',fontSize:10,letterSpacing:'.22em',color:c.accent,marginBottom:9}}>MUN TIMER PRO</div><h2 style={{fontSize:21,fontWeight:600,margin:0}}>{tr(panel==='picker'?'choose':panel==='settings'?'settings':'edit')}</h2>{panel==='picker'&&<p style={{fontSize:13,opacity:.64,margin:'7px 0 0'}}>{tr('chooseHint')}</p>}</div>
+          <div><div style={{fontFamily:'DM Mono',fontSize:10,letterSpacing:'.22em',color:c.accent,marginBottom:9}}>JUANRAMUN III</div><h2 style={{fontSize:21,fontWeight:600,margin:0}}>{tr(panel==='picker'?'choose':panel==='settings'?'settings':'edit')}</h2>{panel==='picker'&&<p style={{fontSize:13,opacity:.64,margin:'7px 0 0'}}>{tr('chooseHint')}</p>}</div>
           <button aria-label={tr('close')} onClick={()=>{setPanel('');setConfirm('')}} style={closeButton}><X size={18}/></button>
         </div>
         {panel==='picker'&&<div style={{display:'grid',gap:8}}>
