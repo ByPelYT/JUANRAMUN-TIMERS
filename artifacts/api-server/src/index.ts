@@ -1,7 +1,9 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { assertAuthConfiguration } from "./lib/auth";
+import { seedInitialMUNData } from "./data/initial-mun-data";
 
-const rawPort = process.env["PORT"];
+const rawPort = process.env["API_PORT"] ?? process.env["PORT"];
 
 if (!rawPort) {
   throw new Error(
@@ -15,11 +17,21 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-app.listen(port, (err) => {
-  if (err) {
-    logger.error({ err }, "Error listening on port");
-    process.exit(1);
-  }
+async function startServer(): Promise<void> {
+  assertAuthConfiguration();
+  await seedInitialMUNData();
 
-  logger.info({ port }, "Server listening");
+  app.listen(port, (err) => {
+    if (err) {
+      logger.error({ err }, "Error listening on port");
+      process.exit(1);
+    }
+
+    logger.info({ port }, "Server listening");
+  });
+}
+
+void startServer().catch((err: unknown) => {
+  logger.error({ err }, "Server startup failed");
+  process.exitCode = 1;
 });

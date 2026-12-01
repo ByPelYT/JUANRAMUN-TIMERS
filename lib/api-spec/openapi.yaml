@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: committee-access
+    description: Committee code authentication and protected rosters
+  - name: administration
+    description: Bootstrap administrator operations
 paths:
   /healthz:
     get:
@@ -24,7 +28,340 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /committees/{committeeId}/login:
+    post:
+      operationId: loginToCommittee
+      tags: [committee-access]
+      summary: Authenticate to one committee
+      parameters:
+        - $ref: "#/components/parameters/CommitteeId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordRequest"
+      responses:
+        "200":
+          description: Short-lived committee-scoped bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessToken"
+        "400":
+          description: Invalid request body
+        "401":
+          description: Invalid committee access code
+        "409":
+          description: The committee is occupied or its access code changed during sign-in
+        "404":
+          description: Committee not found
+        "429":
+          description: Too many failed sign-in attempts
+  /committees/{committeeId}/delegations:
+    get:
+      operationId: getCommitteeDelegations
+      tags: [committee-access]
+      summary: Get the authenticated committee's country assignments
+      parameters:
+        - $ref: "#/components/parameters/CommitteeId"
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The country assignments for the authenticated committee
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommitteeRoster"
+        "401":
+          description: Missing, expired, or invalid committee token
+        "403":
+          description: Token is scoped to a different committee
+  /committees/{committeeId}/logout:
+    post:
+      operationId: logoutFromCommittee
+      tags: [committee-access]
+      summary: Release the authenticated committee session
+      parameters:
+        - $ref: "#/components/parameters/CommitteeId"
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Committee session released
+        "401":
+          description: Missing, expired, or inactive committee token
+  /committees/{committeeId}/heartbeat:
+    post:
+      operationId: heartbeatCommitteeSession
+      tags: [committee-access]
+      summary: Confirm the active committee session
+      parameters:
+        - $ref: "#/components/parameters/CommitteeId"
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Session heartbeat accepted
+        "401":
+          description: Missing, expired, or inactive committee token
+  /committees/{committeeId}/delegations/{delegationId}/note:
+    put:
+      operationId: updateCommitteeDelegationNote
+      tags: [committee-access]
+      summary: Save a note for a delegation in this committee
+      parameters:
+        - $ref: "#/components/parameters/CommitteeId"
+        - name: delegationId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DelegationNoteRequest"
+      responses:
+        "200":
+          description: Note saved
+        "400":
+          description: Invalid note
+        "404":
+          description: Delegation not found in this committee
+  /committees/{committeeId}/timer:
+    get:
+      operationId: getCommitteeTimer
+      tags: [committee-access]
+      summary: Get the synchronized committee timer
+      parameters:
+        - $ref: "#/components/parameters/CommitteeId"
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current authoritative timer state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommitteeTimer"
+    put:
+      operationId: updateCommitteeTimer
+      tags: [committee-access]
+      summary: Start, pause, reset, or set the committee timer
+      parameters:
+        - $ref: "#/components/parameters/CommitteeId"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimerAction"
+      responses:
+        "200":
+          description: Updated timer state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommitteeTimer"
+        "400":
+          description: Invalid timer action or delegation
+        "409":
+          description: Timer must be paused before changing its duration
+  /admin/login:
+    post:
+      operationId: loginAsAdministrator
+      tags: [administration]
+      summary: Authenticate with the bootstrap administrator password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordRequest"
+      responses:
+        "200":
+          description: Short-lived administrator bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessToken"
+        "401":
+          description: Invalid administrator password
+        "429":
+          description: Too many failed sign-in attempts
+        "503":
+          description: Administrator access is not configured
+  /admin/committees/{committeeId}/password:
+    get:
+      operationId: revealCommitteeAccessCode
+      tags: [administration]
+      summary: Reveal the committee access code
+      parameters:
+        - $ref: "#/components/parameters/CommitteeId"
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Configured state and decrypted access code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommitteePassword"
+        "401":
+          description: Missing, expired, or invalid administrator token
+    put:
+      operationId: setCommitteeAccessCode
+      tags: [administration]
+      summary: Set a committee's unique access code
+      parameters:
+        - $ref: "#/components/parameters/CommitteeId"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordRequest"
+      responses:
+        "200":
+          description: Access code updated
+        "400":
+          description: Code must be between 8 and 128 characters
+        "401":
+          description: Missing, expired, or invalid administrator token
+        "404":
+          description: Committee not found
+        "409":
+          description: Each committee must have a different access code
+  /admin/dashboard:
+    get:
+      operationId: getAdministrationDashboard
+      tags: [administration]
+      summary: Get all committee sessions and timers
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Committee activity overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDashboard"
+  /admin/committees/{committeeId}/session:
+    delete:
+      operationId: releaseCommitteeSession
+      tags: [administration]
+      summary: Release a specific active committee session
+      parameters:
+        - $ref: "#/components/parameters/CommitteeId"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+              required: [sessionId]
+      responses:
+        "200":
+          description: Whether the matching active session was released
+        "400":
+          description: Active session id is required
+  /admin/committees/{committeeId}/delegations:
+    get:
+      operationId: getAdminCommitteeDelegations
+      tags: [administration]
+      summary: Get committee delegations and notes
+      parameters:
+        - $ref: "#/components/parameters/CommitteeId"
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Delegations with notes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommitteeRoster"
+  /admin/committees/{committeeId}/delegations/{delegationId}/note:
+    put:
+      operationId: updateAdminDelegationNote
+      tags: [administration]
+      summary: Save an administrator note for a delegation
+      parameters:
+        - $ref: "#/components/parameters/CommitteeId"
+        - name: delegationId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DelegationNoteRequest"
+      responses:
+        "200":
+          description: Note saved
+        "404":
+          description: Delegation not found
+  /admin/committees/{committeeId}/interventions:
+    get:
+      operationId: getCommitteeInterventions
+      tags: [administration]
+      summary: Get paginated speaking history
+      parameters:
+        - $ref: "#/components/parameters/CommitteeId"
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Speaking history page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InterventionPage"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    CommitteeId:
+      name: committeeId
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [oms, cdh, ag, copuos, pnue, csnu, unwomen, unicef, onudc, unesco]
   schemas:
     HealthStatus:
       type: object
@@ -33,4 +370,153 @@ components:
           type: string
       required:
         - status
+    PasswordRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+      required:
+        - password
+    AccessToken:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        expiresIn:
+          type: integer
+          description: Lifetime in seconds
+      required: [accessToken, expiresIn]
+    CommitteeRoster:
+      type: object
+      properties:
+        committeeId:
+          type: string
+        delegations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Delegation"
+      required: [committeeId, delegations]
+    Delegation:
+      type: object
+      properties:
+        id:
+          type: integer
+        country:
+          type: string
+        notes:
+          type: string
+      required: [id, country, notes]
+    DelegationNoteRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 3000
+      required: [note]
+    CommitteeTimer:
+      type: object
+      properties:
+        committeeId:
+          type: string
+        durationSeconds:
+          type: integer
+        remainingSeconds:
+          type: integer
+        status:
+          type: string
+          enum: [idle, running, paused, finished]
+        deadlineAt:
+          type: [string, "null"]
+          format: date-time
+        speakerDelegationId:
+          type: [integer, "null"]
+        updatedAt:
+          type: string
+          format: date-time
+      required: [committeeId, durationSeconds, remainingSeconds, status, deadlineAt, speakerDelegationId, updatedAt]
+    TimerAction:
+      type: object
+      properties:
+        action:
+          type: string
+          enum: [start, pause, reset, set-duration]
+        delegationId:
+          type: integer
+        durationSeconds:
+          type: integer
+          minimum: 0
+          maximum: 359999
+      required: [action]
+    CommitteePassword:
+      type: object
+      properties:
+        committeeId:
+          type: string
+        configured:
+          type: boolean
+        password:
+          type: [string, "null"]
+      required: [committeeId, configured, password]
+    AdminDashboard:
+      type: object
+      properties:
+        committees:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              abbreviation:
+                type: string
+              name:
+                type: string
+              active:
+                type: boolean
+              sessionId:
+                type: [string, "null"]
+              sessionStartedAt:
+                type: [string, "null"]
+                format: date-time
+              lastSeenAt:
+                type: [string, "null"]
+                format: date-time
+              timer:
+                allOf:
+                  - $ref: "#/components/schemas/CommitteeTimer"
+                properties:
+                  speakerCountry:
+                    type: [string, "null"]
+            required: [id, abbreviation, name, active, sessionId, sessionStartedAt, lastSeenAt, timer]
+      required: [committees]
+    InterventionPage:
+      type: object
+      properties:
+        committeeId:
+          type: string
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              country:
+                type: string
+              status:
+                type: string
+              startedAt:
+                type: string
+                format: date-time
+              endedAt:
+                type: [string, "null"]
+                format: date-time
+              durationSeconds:
+                type: integer
+            required: [id, country, status, startedAt, endedAt, durationSeconds]
+        nextOffset:
+          type: [integer, "null"]
+      required: [committeeId, items, nextOffset]
 
