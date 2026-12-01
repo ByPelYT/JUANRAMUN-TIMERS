@@ -1,0 +1,297 @@
+MUN TIMER PRO – Complete Multilingual Conference Timer
+
+Build a complete, professional, premium-quality MUN (Model United Nations) conference timer website.
+
+This website will be used during an actual MUN conference, displayed on computers, large monitors and projectors.
+
+IMPORTANT: Build the entire functional application, not a prototype or static mockup. Implement every feature described below.
+
+1. LANGUAGE SYSTEM – 4 LANGUAGES
+
+The entire website must support four languages:
+
+* English 🇬🇧
+* Spanish 🇪🇸
+* French 🇫🇷
+* Arabic 🇸🇦
+
+Add a language selector in the settings interface.
+
+Every interface element must be translated:
+
+* Buttons
+* Committee names
+* Committee descriptions
+* Timer controls
+* Settings
+* Notifications
+* Error messages
+* Fullscreen instructions
+* Time remaining notifications
+* Confirmation messages
+
+IMPORTANT ARABIC REQUIREMENTS:
+
+* Use proper Arabic translations.
+* Enable RTL (right-to-left) layout when Arabic is selected.
+* Use an appropriate Arabic font such as Cairo or Noto Sans Arabic.
+* Keep timer numbers correctly aligned and readable.
+* Do not reverse the countdown numbers.
+* Switch back to LTR automatically for English, Spanish and French.
+
+Changing the language must NOT reset or interrupt any timer.
+
+Store the selected language locally.
+
+2. THE 10 MUN COMMITTEES
+
+Create exactly 10 independent committees:
+
+1. OMS – World Health Organization
+2. CDH – Human Rights Council
+3. AG – General Assembly
+4. COPUOS – Committee on the Peaceful Uses of Outer Space
+5. PNUE – United Nations Environment Programme
+6. CSNU – United Nations Security Council
+7. UN WOMEN – United Nations Entity for Gender Equality and the Empowerment of Women
+8. UNICEF – United Nations Children’s Fund
+9. UNUDC – United Nations Office on Drugs and Crime
+10. UNESCO – United Nations Educational, Scientific and Cultural Organization
+
+Provide accurate committee names in all four languages.
+
+Each committee must have:
+
+* Its own unique background.
+* Its own visual identity.
+* Its own independent timer.
+* Its own timer settings.
+* Its own countdown state.
+* Its own committee title.
+
+3. UNIQUE BACKGROUNDS
+
+Use 10 different premium-quality photographic backgrounds.
+
+Background themes:
+
+OMS: Hospitals, medical science, global healthcare.
+
+CDH: Human rights, justice, equality and international institutions.
+
+AG: United Nations General Assembly chamber.
+
+COPUOS: Space exploration, stars, Earth from space.
+
+PNUE: Forests, oceans, climate and sustainability.
+
+CSNU: United Nations Security Council chamber.
+
+UN WOMEN: Women’s empowerment, equality and leadership.
+
+UNICEF: Children, humanitarian assistance and education.
+
+UNUDC: International justice, law and crime prevention.
+
+UNESCO: Education, culture, science and world heritage.
+
+Each background must:
+
+* Cover the entire screen.
+* Have a dark overlay for readability.
+* Look professional and cinematic.
+* Be different from every other committee.
+* Work well with large white countdown numbers.
+
+4. TIMER
+
+The countdown must be the main focus of the screen.
+
+Display a huge digital countdown in the center.
+
+Support:
+
+* Hours.
+* Minutes.
+* Seconds.
+
+Display rules:
+
+* If hours are zero, display MM:SS.
+* If hours are greater than zero, display HH:MM:SS.
+
+Examples:
+05:00
+15:30
+01:25:00
+
+Use an elegant digital typography style.
+
+The timer must:
+
+* Start.
+* Pause.
+* Resume.
+* Reset.
+* Allow editing hours, minutes and seconds.
+* Display the remaining time accurately.
+* Continue accurately if the browser tab becomes inactive.
+
+Use Date.now() or an equivalent timestamp-based countdown calculation rather than simply subtracting one second per interval.
+
+When the countdown reaches zero:
+
+* Display an attractive time-over animation.
+* Show a clear notification.
+* Optionally play a subtle notification sound.
+* Never allow negative countdown values.
+
+5. TIMER CONTROLS
+
+Create a clean control interface with:
+
+* START
+* PAUSE
+* RESUME
+* RESET
+* EDIT TIME
+
+Allow users to enter hours, minutes and seconds independently.
+
+The interface must be simple and easy to operate during a live conference.
+
+6. INDEPENDENT COMMITTEE TIMERS
+
+Every committee must have its own independent timer.
+
+For example:
+
+* OMS can have 10 minutes.
+* CDH can have 15 minutes.
+* AG can have 30 minutes.
+
+When switching committees:
+
+* Preserve the previous committee’s timer.
+* Preserve its remaining time.
+* Preserve whether it is running, paused or stopped.
+* Never reset another committee’s timer.
+* Allow different durations for every committee.
+
+Store all timer states in localStorage.
+
+7. HIDDEN COMMITTEE SELECTOR
+
+The committee selector must be hidden during normal conference operation.
+
+Activate it using:
+
+CTRL + SHIFT + M
+
+Also provide a discreet clickable area in a corner of the screen.
+
+When activated, display an elegant panel containing all 10 committees.
+
+Each committee should have:
+
+* Its abbreviation.
+* Its full translated name.
+* A small visual identifier.
+
+Clicking a committee switches immediately to its timer.
+
+Close the selector automatically after selecting a committee.
+
+8. FULLSCREEN MODE
+
+Add a fullscreen button.
+
+Use the browser Fullscreen API.
+
+When activated:
+
+* Display the timer across the entire screen.
+* Hide unnecessary controls.
+* Keep the timer centered.
+* Maintain the background image.
+* Optimize the display for projectors and large screens.
+
+Allow users to exit with ESC.
+
+9. SETTINGS PANEL
+
+Create a discreet settings panel accessible through a gear icon.
+
+Settings must include:
+
+* Language selection (English, Spanish, French, Arabic).
+* Background brightness.
+* Sound notifications ON/OFF.
+* Timer font size.
+* Fullscreen activation.
+* Reset individual committee timer.
+* Reset all committee timers.
+
+All settings must be saved locally.
+
+10. DESIGN
+
+The visual design must be premium, modern and elegant.
+
+Visual inspiration:
+
+* United Nations official websites.
+* International diplomatic conferences.
+* Luxury presentation dashboards.
+* Professional conference control systems.
+
+Design requirements:
+
+* Full-screen backgrounds.
+* Large centered timer.
+* Elegant typography.
+* Subtle animations.
+* Glassmorphism for small control panels.
+* Smooth transitions between committees.
+* High contrast.
+* Minimalist appearance.
+
+Avoid excessive buttons and unnecessary text.
+
+The timer must remain the most important element.
+
+11. RESPONSIVE DESIGN
+
+Prioritize desktop computers and projectors.
+
+Also support:
+
+* Laptops.
+* Tablets.
+* Mobile devices.
+
+Make sure the timer automatically adjusts to screen size.
+
+12. TECHNICAL REQUIREMENTS
+
+* Build a fully working application.
+* Use React and TypeScript if the existing Replit project supports them.
+* Use clean, maintainable code.
+* Implement proper multilingual translations using a centralized translation system.
+* Save preferences and timer states in localStorage.
+* Do not require a database.
+* No authentication.
+* No paid APIs.
+* No subscription services.
+* No backend dependency unless absolutely necessary.
+* Ensure compatibility with modern Chrome, Edge and Firefox browsers.
+
+Do not leave placeholder buttons or incomplete functionality.
+
+FINAL OBJECTIVE
+
+Create an impressive professional MUN Timer Pro application for a real international Model United Nations conference.
+
+It must support 10 committees, 4 languages, 10 unique backgrounds, independent countdown timers, fullscreen mode and a hidden committee selector.
+
+The finished product should look like an official international conference timing system, ready to be displayed on a large projector during the conference.

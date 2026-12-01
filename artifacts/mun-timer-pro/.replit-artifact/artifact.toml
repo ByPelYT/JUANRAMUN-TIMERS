@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "MUN Timer Pro"
+description = "A projector-ready multilingual conference timer for Model United Nations, with ten independently saved committee timers, English, Spanish, French, and Arabic interfaces, and fullscreen operation."
+version = "1.0.0"
+id = "artifacts/mun-timer-pro"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24554
+
+[services.development]
+run = "pnpm --filter @workspace/mun-timer-pro run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/mun-timer-pro", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/mun-timer-pro/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24554"
+BASE_PATH = "/"
