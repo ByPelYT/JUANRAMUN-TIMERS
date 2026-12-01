@@ -3,10 +3,3 @@ name: JUANRAMUN-TIMERS
 owner: privatekams0-stack
 package: .
 app_id: da_K1EIZtMUqzNE
-annotations:
-  anybuild.run/config:
-    name: out
-    static_dir: public
-  anybuild.run/provider: staticfile
-  anybuild.run/version: 0.34.0
-  wasmer.io/version: 7.5.0
