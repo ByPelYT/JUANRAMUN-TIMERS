@@ -6,8 +6,8 @@ import {
   createCommitteeToken,
   decryptPassword,
   encryptPassword,
+  fingerprintPassword,
   hashPassword,
-  passwordUsedByOtherCommittee,
   verifyAccessToken,
   verifyAdminBootstrapPassword,
   verifyAdminToken,
@@ -38,12 +38,12 @@ test("committee access codes are salted and checked without storing the code", (
   assert.equal(verifyPassword(code, "not-a-hash"), false);
 });
 
-test("the same access code cannot be assigned to different committees", () => {
+test("access-code fingerprints are stable and do not expose the code", () => {
   const code = randomBytes(18).toString("base64url");
-  const credentials = [{ committeeId: "ag", passwordHash: hashPassword(code) }];
 
-  assert.equal(passwordUsedByOtherCommittee(code, "cdh", credentials), true);
-  assert.equal(passwordUsedByOtherCommittee(code, "ag", credentials), false);
+  assert.equal(fingerprintPassword(code), fingerprintPassword(code));
+  assert.notEqual(fingerprintPassword(code), code);
+  assert.notEqual(fingerprintPassword(code), fingerprintPassword("another code"));
 });
 
 test("committee access codes can be revealed only through authenticated encryption", () => {

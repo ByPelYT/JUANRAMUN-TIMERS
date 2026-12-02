@@ -1,10 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { and, eq } from "drizzle-orm";
-import {
-  committeeCredentialsTable,
-  committeeSessionsTable,
-  db,
-} from "@workspace/db";
+import { supabase, throwOnSupabaseError } from "@workspace/db";
 import {
   type AuthClaims,
   verifyAccessToken,
@@ -30,11 +25,16 @@ export async function requireCommitteeAuth(
     return;
   }
 
-  const [credential] = await db
-    .select({ version: committeeCredentialsTable.version })
-    .from(committeeCredentialsTable)
-    .where(eq(committeeCredentialsTable.committeeId, claims.committeeId))
-    .limit(1);
+  const credentialResult = await supabase
+    .from("committee_credentials")
+    .select("version")
+    .eq("committee_id", claims.committeeId)
+    .maybeSingle();
+  throwOnSupabaseError(
+    credentialResult.error,
+    "Unable to verify committee credential version",
+  );
+  const credential = credentialResult.data;
   if (
     !credential ||
     credential.version !== claims.credentialVersion
@@ -43,17 +43,18 @@ export async function requireCommitteeAuth(
     return;
   }
 
-  const [session] = await db
-    .update(committeeSessionsTable)
-    .set({ lastSeenAt: new Date() })
-    .where(
-      and(
-        eq(committeeSessionsTable.committeeId, claims.committeeId),
-        eq(committeeSessionsTable.sessionId, claims.sessionId),
-      ),
-    )
-    .returning({ sessionId: committeeSessionsTable.sessionId });
-  if (!session) {
+  const sessionResult = await supabase
+    .from("committee_sessions")
+    .update({ last_seen_at: new Date().toISOString() })
+    .eq("committee_id", claims.committeeId)
+    .eq("session_id", claims.sessionId)
+    .select("session_id")
+    .maybeSingle();
+  throwOnSupabaseError(
+    sessionResult.error,
+    "Unable to validate active committee session",
+  );
+  if (!sessionResult.data) {
     res.status(401).json({ error: "This committee session is no longer active." });
     return;
   }

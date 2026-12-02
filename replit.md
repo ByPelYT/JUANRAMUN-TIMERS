@@ -1,45 +1,38 @@
-# [Project name]
+# JUANRAMUN III Timer
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+MUN conference timer with committee sessions, speech timers, delegations,
+administrator tools, and synchronized Supabase-backed data.
 
-## Run & Operate
+## Run and validate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `pnpm --filter @workspace/api-server dev` — local API on `API_PORT`
+- `pnpm --filter @workspace/mun-timer-pro dev` — local Vite frontend
+- `pnpm run typecheck` — typecheck workspace packages
+- `pnpm run build` — typecheck and build workspace packages
+- `pnpm --filter @workspace/api-server test` — API unit tests
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
+- pnpm workspaces, Node.js, TypeScript
+- Frontend: React and Vite
 - API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Data/auth: Supabase JavaScript client and Supabase Auth
 
-## Where things live
+## Data and deployment
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- Apply `lib/db/supabase/migrations/0001_mun_timer_schema.sql` in the
+  Supabase SQL Editor before starting the API.
+- API secrets: `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
+  `SUPABASE_SERVICE_ROLE_KEY`, and `MUN_*` secrets.
+- Keep the service-role key server-only; never expose it through `VITE_*`.
+- Wasmer frontend and API are separate Node services. Both need the correct
+  public origins (`VITE_API_BASE_URL`, `API_CORS_ORIGINS`).
+- No direct `DATABASE_URL`/PostgreSQL connection or Drizzle ORM is used.
 
-## Architecture decisions
+## Important behavior
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
-
-## Product
-
-_Describe the high-level user-facing capabilities of this app once they exist._
-
-## User preferences
-
-_Populate as you build — explicit user instructions worth remembering across sessions._
-
-## Gotchas
-
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- Committee access codes are unique, hashed for verification, encrypted for
+  administrator reveal, and synchronized with Supabase Auth accounts.
+- Committee sessions are exclusive until logout or administrator release.
+- Timer state and speaking-history changes are performed through database RPCs
+  to preserve atomic updates.

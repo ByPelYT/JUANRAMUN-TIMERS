@@ -1,16 +1,43 @@
-import { drizzle } from "drizzle-orm/node-postgres";
-import pg from "pg";
-import * as schema from "./schema";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "./schema/types";
 
-const { Pool } = pg;
-
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
-  );
+function requiredEnvironmentValue(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`${name} must be set for the MUN API.`);
+  }
+  return value;
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-export const db = drizzle(pool, { schema });
+const supabaseUrl = requiredEnvironmentValue("SUPABASE_URL");
+const anonKey = requiredEnvironmentValue("SUPABASE_ANON_KEY");
+const serviceRoleKey = requiredEnvironmentValue("SUPABASE_SERVICE_ROLE_KEY");
 
-export * from "./schema";
+const clientOptions = {
+  auth: {
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+    persistSession: false,
+  },
+};
+
+export const supabase = createClient<Database>(
+  supabaseUrl,
+  serviceRoleKey,
+  clientOptions,
+);
+
+export function createAnonymousSupabaseClient() {
+  return createClient<Database>(supabaseUrl, anonKey, clientOptions);
+}
+
+export function throwOnSupabaseError(
+  error: { message: string } | null,
+  operation: string,
+): void {
+  if (error) {
+    throw new Error(`${operation}: ${error.message}`);
+  }
+}
+
+export * from "./schema/types";

@@ -1,95 +1,113 @@
-# MUN API: synchronized committee sessions
+# MUN Timer API
 
-The API and PostgreSQL are the source of truth for committee access, timers,
-delegation notes, and speaking history. A committee can have one active session
-at a time. It stays reserved until the committee signs out or an administrator
-releases it; inactivity does not release the session.
+The API uses the Supabase JavaScript client for server-side data access and
+Supabase Auth for committee sign-in. It manages committee codes, exclusive
+sessions, timers, delegations, notes, and speaking history.
 
-## Required configuration
+## Supabase setup
 
-Configure these values as environment variables or deployment secrets. Never
-commit real passwords, encryption keys, or database credentials.
+Create a Supabase project and apply the SQL migrations in
+`lib/db/supabase/migrations/` in numeric order before starting the API. Existing
+projects that have applied `0001` through `0003` should apply migrations
+`0004` through `0007`; projects already through `0004` should apply `0005`
+through `0007`; projects through `0005` should apply `0006` and `0007`;
+projects through `0006` need only `0007_reactivate_committee_delegation.sql`.
+Migration `0006` clears the legacy auto-populated queue and makes chair-selected
+queue updates atomic. Migration `0007` adds countries safely and reactivates
+archived assignments without changing their historical records. At startup,
+the API seeds the initial committees, timers, sessions, supplied country lists,
+and conference days 1–3.
+
+Committee chairs add countries to the speaking queue explicitly. Administrators
+can add and archive country assignments without deleting saved attendance or
+intervention history.
+
+The API requires both the public anon key (for committee Auth) and a
+server-only service-role key (for database access and Auth administration).
+Never expose the service-role key to the browser or store it in a `VITE_*`
+variable. No direct PostgreSQL connection string is used.
+
+## Configuration
+
+Set these as environment variables or deployment secrets. Do not commit real
+credentials.
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `PORT` | Port for the API process |
+| `SUPABASE_URL` | Project URL from Supabase |
+| `SUPABASE_ANON_KEY` | Public anon key used for committee Auth sign-in |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret server-side key for database/Auth administration |
+| `PORT` | Platform-provided API port |
+| `API_PORT` | Optional local API port; takes precedence over `PORT` |
 | `MUN_SESSION_SECRET` | Random secret of at least 32 bytes for signing sessions |
-| `MUN_PASSWORD_ENCRYPTION_KEY` | Base64-encoded random 32-byte AES key used to reveal committee codes |
-| `MUN_ADMIN_BOOTSTRAP_PASSWORD` | Initial admin login password; at least 16 characters |
+| `MUN_PASSWORD_ENCRYPTION_KEY` | Base64-encoded random 32-byte AES key for revealing committee codes |
+| `MUN_ADMIN_BOOTSTRAP_PASSWORD` | Admin login password, at least 16 characters |
 | `API_CORS_ORIGINS` | Comma-separated exact browser origins allowed to call the API |
 | `TRUST_PROXY` | Set to `1` only behind one trusted reverse proxy |
-| `VITE_API_BASE_URL` | API origin baked into the frontend build, e.g. `https://api.example.com` |
-| `API_PORT` | Optional local API port; deployment uses the platform's `PORT` |
+| `VITE_API_BASE_URL` | Public API origin baked into the frontend build |
 
-Keep the session and encryption keys stable. Changing the session secret
-invalidates tokens; losing or changing the encryption key makes stored committee
-codes impossible to reveal. Changing the bootstrap admin password immediately
-invalidates existing admin tokens. Committee codes are stored as salted scrypt
-hashes for login and encrypted with AES-256-GCM for administrator reveal.
+Keep the MUN session and encryption keys stable. Changing the session secret
+invalidates tokens; losing or changing the encryption key prevents revealing
+stored committee codes and changes the fingerprints used to enforce code
+uniqueness. Committee codes are stored as salted scrypt hashes for verification
+and AES-256-GCM ciphertext for admin reveal.
 
-## Database and deployment
+## Local development
 
-Provision PostgreSQL, then apply the schema from the repository root:
-
-```powershell
-pnpm --filter @workspace/db push
-```
-
-For local development, copy `.env.local.example` to `.env.local` in the
-repository root and fill in the values. The database script loads that file.
-Use the PostgreSQL connection string from Supabase's **Connect** panel as
-`DATABASE_URL`; this app does not need Supabase API keys in the frontend.
-`API_PORT` runs the local API on port 3001 while `PORT` runs Vite on port 5173.
-Start the API and frontend in separate terminals:
+Run the API and frontend in separate terminals:
 
 ```powershell
 pnpm --filter @workspace/api-server dev
 pnpm --filter @workspace/mun-timer-pro dev
 ```
 
-The API seeds the ten committees, initial timer/session rows, and the nine
-country lists supplied so far when it starts. Seeding is idempotent and does
-not overwrite existing rows. UNESCO has no assignments because its country
-list was not supplied.
+The Vite development server proxies same-origin `/api/*` requests to
+`http://127.0.0.1:3001`; API requests must not fall through to Vite's SPA
+fallback. If using a non-default API port, set `API_PORT` in the shell for both
+processes before starting them. The API `dev` script rebuilds its `dist` output
+before launch; restart that process after adding or changing routes so it does
+not continue serving a stale build. Vite uses port 5173. Set
+`API_CORS_ORIGINS` to the exact frontend origin when calling the API directly.
+If hosting the API separately, set `VITE_API_BASE_URL` before building the
+frontend and allow the deployed frontend origin in `API_CORS_ORIGINS`.
 
-Build and run the API with the required environment variables set:
+## Production and Wasmer
 
-```powershell
-pnpm --filter @workspace/api-server build
-pnpm --filter @workspace/api-server start
-```
+Build the API with `pnpm --filter @workspace/api-server build`, then start it
+with `pnpm --filter @workspace/api-server start`. The API binds to
+`0.0.0.0` and uses the platform-provided `PORT`; do not set `API_PORT` on the
+deployed service.
 
-For local development, set `API_CORS_ORIGINS` to the exact Vite origin, such as
-`http://localhost:5173`. If the API is hosted separately, set
-`VITE_API_BASE_URL` before building the frontend and allow the deployed
-frontend's exact origin in `API_CORS_ORIGINS`.
-
-A static Wasmer deployment alone cannot run this API or PostgreSQL. Host the
-API on a Node-capable service and provision PostgreSQL separately; both services
-must remain available during the conference for cross-device synchronization.
+Deploy the Vite frontend as a separate service. A frontend-only static deploy
+does not run this API; both services must be reachable for synchronized
+committee sessions and timers.
 
 ## Committee codes and sessions
 
 Open the frontend and select **Administrator**. Sign in with
 `MUN_ADMIN_BOOTSTRAP_PASSWORD`, then set a distinct 8–128 character code for
-each committee. Codes must be unique. The admin dashboard can reveal configured
-codes, release the active session for a committee, view its delegations and
-notes, and inspect paginated speaking history.
+each committee. Codes must be unique. The admin dashboard can reveal
+configured codes, release a committee's active session, edit delegations and
+notes, add or reactivate countries, and inspect paginated speaking history.
 
-Committee session tokens are kept in that browser's local storage to survive a
-page refresh. Use **Sign out of committee** when finished; closing the page or
-losing the network does not release the committee. An administrator can release
-it if the device is unavailable. Access tokens expire after eight hours; if a
-token expires while its lock is still active, the administrator must release
-that session.
+Committee session tokens are kept in that browser's local storage to survive
+refreshes. Sign out when finished; closing the page or losing the network does
+not release the session. An administrator can release it if the device is
+unavailable. Access tokens expire after eight hours.
 
-Timers are stored in PostgreSQL and polled by the active committee screen.
-Starting a speech requires selecting its country. Each intervention records
-the country, start/end timestamps, status, and accumulated speaking duration.
-Notes are stored per delegation and can be edited in the admin dashboard.
-Login failures are temporarily throttled per client and committee/admin route
-in each API process; also keep platform-level rate limiting enabled.
+Timers and speaking history are stored in Supabase and polled by the active
+committee screen. Starting a speech requires selecting its country. Each
+intervention records the country, start/end timestamps, status, and accumulated
+speaking duration, along with the explicitly selected conference day. The
+committee screen requires selecting day 1, 2, or 3 before attendance can be
+recorded or a new intervention can start. Attendance and speaking history are
+available to the committee and administrator, scoped by conference day.
+Committee login returns `409` with code `committee_session_occupied` when an
+exclusive session already exists; an administrator must release it under
+**Accesos y sesiones** before another chair can enter.
+Login failures are temporarily throttled per client and
+committee/admin route in each API process; keep platform-level rate limiting
+enabled as well.
 
 ## API routes
 
@@ -97,6 +115,16 @@ in each API process; also keep platform-level rate limiting enabled.
 - `POST /api/committees/:committeeId/logout` (committee token)
 - `POST /api/committees/:committeeId/heartbeat` (committee token)
 - `GET /api/committees/:committeeId/delegations` (committee token)
+- `GET /api/committees/:committeeId/days` (committee token)
+- `GET /api/committees/:committeeId/attendance?dayId=...` (committee token)
+- `PUT /api/committees/:committeeId/attendance` (committee token)
+- `GET /api/committees/:committeeId/interventions?dayId=...` (committee token; paginated)
+- `GET /api/committees/:committeeId/speaking-order` (committee token)
+- `PUT /api/committees/:committeeId/speaking-order` (committee token)
+- `GET /api/committees/:committeeId/alliances` (committee token)
+- `POST /api/committees/:committeeId/alliances` (committee token)
+- `PUT /api/committees/:committeeId/alliances/:allianceId` (committee token)
+- `DELETE /api/committees/:committeeId/alliances/:allianceId` (committee token)
 - `PUT /api/committees/:committeeId/delegations/:delegationId/note` (committee token)
 - `GET /api/committees/:committeeId/timer` (committee token)
 - `PUT /api/committees/:committeeId/timer` (committee token)
@@ -104,8 +132,14 @@ in each API process; also keep platform-level rate limiting enabled.
 - `GET /api/admin/dashboard` (admin token)
 - `DELETE /api/admin/committees/:committeeId/session` (admin token)
 - `GET /api/admin/committees/:committeeId/delegations` (admin token)
+- `GET /api/admin/committees/:committeeId/archived-delegations` (admin token)
+- `POST /api/admin/committees/:committeeId/delegations` (admin token; trims and validates the country name, rejects active duplicates, reactivates archived assignments)
+- `DELETE /api/admin/committees/:committeeId/delegations/:delegationId` (admin token; archives the delegation without deleting its records)
 - `PUT /api/admin/committees/:committeeId/delegations/:delegationId/note` (admin token)
-- `GET /api/admin/committees/:committeeId/interventions` (admin token; `offset`/`limit`)
+- `GET /api/admin/committees/:committeeId/interventions` (admin token; optional `dayId`, `offset`, and `limit`)
+- `GET /api/admin/days` and `POST /api/admin/days` (admin token; conference supports days 1–3)
+- `GET /api/admin/attendance?dayId=...` and `PUT /api/admin/attendance` (admin token)
+- `GET /api/admin/interventions?dayId=...` (admin token; conference-day history)
 - `GET /api/admin/committees/:committeeId/password` (admin token)
 - `PUT /api/admin/committees/:committeeId/password` (admin token)
 

@@ -44,7 +44,7 @@ app.use(
       callback(null, !origin || allowedOrigins.has(origin));
     },
     allowedHeaders: ["Content-Type", "Authorization"],
-    methods: ["GET", "POST", "PUT", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   }),
 );
 app.use(express.json());

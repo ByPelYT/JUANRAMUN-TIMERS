@@ -130,6 +130,12 @@ export function hashPassword(password: string): string {
   return `scrypt$${salt.toString("base64url")}$${hash.toString("base64url")}`;
 }
 
+export function fingerprintPassword(password: string): string {
+  return createHmac("sha256", getPasswordEncryptionKey())
+    .update(password, "utf8")
+    .digest("hex");
+}
+
 export function verifyPassword(password: string, storedHash: string): boolean {
   const [algorithm, encodedSalt, encodedHash, extra] = storedHash.split("$");
   if (algorithm !== "scrypt" || !encodedSalt || !encodedHash || extra) {
@@ -144,18 +150,6 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 
   const actual = scryptSync(password, salt, expected.length);
   return timingSafeEqual(actual, expected);
-}
-
-export function passwordUsedByOtherCommittee(
-  password: string,
-  committeeId: string,
-  credentials: Array<{ committeeId: string; passwordHash: string }>,
-): boolean {
-  return credentials.some(
-    (credential) =>
-      credential.committeeId !== committeeId &&
-      verifyPassword(password, credential.passwordHash),
-  );
 }
 
 function createToken(claims: UnsignedClaims): {
